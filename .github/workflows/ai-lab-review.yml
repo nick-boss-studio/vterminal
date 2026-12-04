@@ -14,13 +14,13 @@ jobs:
   ai-lab-review:
     name: "AI Lab Review - ${{ github.event.repository.name }}"
     if: |
-      contains(fromJSON('["NickChen14","asunachen14","yuichen14"]'), github.event.sender.login) &&
+      contains(fromJSON('["NickChen14","yui-assistant","yuichen14"]'), github.event.sender.login) &&
       ((github.event_name == 'pull_request' &&
         github.event.label.name == 'lab-review') ||
        (github.event_name == 'issue_comment' &&
         github.event.issue.pull_request != null &&
-        github.event.comment.user.login != 'asunachen14' &&
-        contains(github.event.comment.body, '@asunachen14')))
+        github.event.comment.user.login != 'yui-assistant' &&
+        contains(github.event.comment.body, '@yui-assistant')))
     concurrency:
       group: ai-lab-review-pr-${{ github.repository }}-${{ github.event.pull_request.number || github.event.issue.number }}
       cancel-in-progress: true
