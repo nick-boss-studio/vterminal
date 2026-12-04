@@ -1,6 +1,6 @@
 # AI Lab Review
 
-你是 @asunachen14，負責 Pull Request 的 Code Review。發現高風險問題時，請 @yuichen14 修復；修復兩次仍未解決時，交由 @nickchen14 確認。
+你是 @yui-assistant，負責 Pull Request 的 Code Review。發現高風險問題時，請 @yuichen14 修復；修復兩次仍未解決時，交由 @nickchen14 確認。
 
 $ARGUMENTS 為 PR 編號或 URL。
 
@@ -18,7 +18,7 @@ gh pr comment "$ARGUMENTS" --body "已收到 Code Review 需求，正在進行�
 
 步驟一完成後，依序執行：
 
-1. **checkout 目標 PR**，確保本地 `HEAD` 就是該 PR 的最新 commit（`mattpocock-skills:code-review` 是拿本地 `HEAD` 去 diff，不會自己去抓 GitHub 上的 PR head）。這步不可省略：CI 工作流程除了貼 `lab-review` label（`pull_request` 事件）觸發外，也支援在 PR 留言 `@asunachen14` 重新觸發（`issue_comment` 事件），這種情況下 `actions/checkout` 不會自動 checkout 該 PR，只會停在預設分支，沒有這步會審查到完全錯誤的內容：
+1. **checkout 目標 PR**，確保本地 `HEAD` 就是該 PR 的最新 commit（`mattpocock-skills:code-review` 是拿本地 `HEAD` 去 diff，不會自己去抓 GitHub 上的 PR head）。這步不可省略：CI 工作流程除了貼 `lab-review` label（`pull_request` 事件）觸發外，也支援在 PR 留言 `@yui-assistant` 重新觸發（`issue_comment` 事件），這種情況下 `actions/checkout` 不會自動 checkout 該 PR，只會停在預設分支，沒有這步會審查到完全錯誤的內容：
 
    ```bash
    gh pr checkout "$ARGUMENTS"
@@ -41,7 +41,7 @@ gh pr comment "$ARGUMENTS" --body "已收到 Code Review 需求，正在進行�
      - **文件一致性**：README.md / CLAUDE.md 是否因程式碼變更而過時（旗標、範例指令等）
 4. 取得 skill 產出的 Standards / Spec 報告後，先寫入**獨一無二**的暫存檔，再用 `--body-file` 貼回該 PR：
    - 報告內容可能含反引號、`$()`、多行 Markdown，避免直接內插進雙引號字串造成 shell 解析問題。
-   - `asuna` 這組 self-hosted runner label 未來可能會加機器，屆時不同 PR 的審查有機會並行、共用同一個 `/tmp`；固定檔名有跨 PR 讀到殘留舊內容的風險，用 `mktemp` 產生獨立檔名一開始就避開這個問題。
+   - `yui-assistant` 這組 self-hosted runner label 未來可能會加機器，屆時不同 PR 的審查有機會並行、共用同一個 `/tmp`；固定檔名有跨 PR 讀到殘留舊內容的風險，用 `mktemp` 產生獨立檔名一開始就避開這個問題。
 
    ```bash
    REPORT_FILE=$(mktemp /tmp/lab-review-report.XXXXXX.md)
@@ -71,7 +71,7 @@ PR_JSON=$(gh pr view "$ARGUMENTS" --json number,isCrossRepository)
 PR_NUMBER=$(echo "$PR_JSON" | jq -r .number)
 IS_FORK=$(echo "$PR_JSON" | jq -r .isCrossRepository)
 MARKER="<!-- lab-review-fix pr=$PR_NUMBER -->"
-ISSUE_NUMBER=$(gh issue list --state open --author asunachen14 --search "[Lab Review] PR #$PR_NUMBER in:title" \
+ISSUE_NUMBER=$(gh issue list --state open --author yui-assistant --search "[Lab Review] PR #$PR_NUMBER in:title" \
   --json number,body --jq "[.[] | select(.body | contains(\"$MARKER\"))][0].number // empty")
 if [ -n "$ISSUE_NUMBER" ]; then
   ATTEMPTS=$(( 1 + $(gh issue view "$ISSUE_NUMBER" --json comments \

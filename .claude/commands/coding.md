@@ -50,7 +50,7 @@ gh issue comment "$ARGUMENTS" --body "❓ 有幾個地方想確認一下：
 
 ## 步驟五：建立 Branch 並開 PR
 
-### 若 Issue 指定了「目標 PR」（例如 @asunachen14 的 Lab Review 修復請求）
+### 若 Issue 指定了「目標 PR」（例如 @yui-assistant 的 Lab Review 修復請求）
 
 **修改前**先切換到目標 PR 的 branch，修改完成後直接 push 到該 branch，**不要**開新 PR：
 
@@ -67,10 +67,10 @@ git push
 push 後：
 
 1. 在 Issue 留言說明修改內容與 commit 連結
-2. 在**目標 PR** 留言 tag @asunachen14 請求重新審查（PR 有新 commit 時**不會**自動審查，一定要 tag 才會觸發），例如：
+2. 在**目標 PR** 留言 tag @yui-assistant 請求重新審查（PR 有新 commit 時**不會**自動審查，一定要 tag 才會觸發），例如：
 
    ```bash
-   gh pr comment <目標 PR 編號> --body "@asunachen14 已依 #$ARGUMENTS 修復，請重新審查。"
+   gh pr comment <目標 PR 編號> --body "@yui-assistant 已依 #$ARGUMENTS 修復，請重新審查。"
    ```
 
 以下一般流程不適用於此情況。
@@ -113,13 +113,13 @@ PR 建立後，在原始 Issue 留下 PR 連結：
 gh issue comment "$ARGUMENTS" --body "✅ 已完成修改，請見 PR：[PR_URL]"
 ```
 
-接著在 PR 留言 tag @asunachen14 請求審查（開 PR 或推送新 commit 時**不會**自動審查，一定要 tag 才會觸發）：
+接著在 PR 留言 tag @yui-assistant 請求審查（開 PR 或推送新 commit 時**不會**自動審查，一定要 tag 才會觸發）：
 
 ```bash
-gh pr comment [PR_URL] --body "@asunachen14 已依 #$ARGUMENTS 完成修改，請協助審查。"
+gh pr comment [PR_URL] --body "@yui-assistant 已依 #$ARGUMENTS 完成修改，請協助審查。"
 ```
 
-若該 branch 已有開啟中的 PR（例如在 Issue 追加留言要求再修改），push 新 commit 後不要重開 PR，直接在既有 PR 留言 tag @asunachen14 請求重新審查。
+若該 branch 已有開啟中的 PR（例如在 Issue 追加留言要求再修改），push 新 commit 後不要重開 PR，直接在既有 PR 留言 tag @yui-assistant 請求重新審查。
 
 ## 語言
 

@@ -15,7 +15,7 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64, yui]
     timeout-minutes: 25
     if: |
-      contains(fromJSON('["NickChen14","asunachen14","yuichen14"]'), github.event.sender.login) &&
+      contains(fromJSON('["NickChen14","yui-assistant","yuichen14"]'), github.event.sender.login) &&
       ((github.event_name == 'issues' &&
         ((github.event.action == 'labeled' && github.event.label.name == 'coding') ||
          (github.event.action == 'opened' && contains(github.event.issue.labels.*.name, 'coding')))) ||
