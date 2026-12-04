@@ -1,3 +1,10 @@
+## [2.5.5](https://github.com/nick-boss-studio/vterminal/compare/v2.5.4...v2.5.5) (2026-12-04)
+
+
+### Bug Fixes
+
+* AI Coding、AI Lab Review 改用固定名單限制觸發者 ([#36](https://github.com/nick-boss-studio/vterminal/issues/36)) ([e8978ce](https://github.com/nick-boss-studio/vterminal/commit/e8978cead1dc90e4a7e7b0d85352f758543b7773)), closes [nick-boss-studio/shared-actions#14](https://github.com/nick-boss-studio/shared-actions/issues/14)
+
 ## [2.5.4](https://github.com/nick-boss-studio/vterminal/compare/v2.5.3...v2.5.4) (2026-11-03)
 
 
