@@ -42,10 +42,64 @@ gh pr comment "$ARGUMENTS" --body "已收到 Code Review 需求，正在進行�
 4. 取得 skill 產出的 Standards / Spec 報告後，先寫入**獨一無二**的暫存檔，再用 `--body-file` 貼回該 PR：
    - 報告內容可能含反引號、`$()`、多行 Markdown，避免直接內插進雙引號字串造成 shell 解析問題。
    - `yui-assistant` 這組 self-hosted runner label 未來可能會加機器，屆時不同 PR 的審查有機會並行、共用同一個 `/tmp`；固定檔名有跨 PR 讀到殘留舊內容的風險，用 `mktemp` 產生獨立檔名一開始就避開這個問題。
+   - **review 本文最前面固定放一段總結區塊**，後面再照舊放完整的 Standards / Spec 報告。bot（Lab Review 完成通知）會依標記取出這段，直接推到 Discord review 頻道的 PR 討論串給 Nick，不再叫醒ユイ讀整份 review，所以格式要固定：
+     - 用 HTML 註解標記包起來：開始標記 `<!-- yui-summary -->`、結束標記 `<!-- /yui-summary -->`，各自獨立一行、一字不差，整份 review 只出現一次（報告其他地方不要再寫這兩個標記）
+       - 審查的 PR 本身含這兩個標記時（例如改的就是這份文件），報告引用 diff 或文件內容時要**改寫**（例如寫成「yui-summary 開始標記」、「yui-summary 結束標記」）。**不能只放進 code block**：bot 是逐行比對標記，code block 裡的標記一樣會被算到，總結就會失效、改叫醒ユイ
+     - 區塊內固定四個欄位，順序和欄位名稱不變：
+       - `結論：`只能寫「可以 merge」、「可以 merge（需 Nick 確認）」或「要修」（擇一，一行）：
+         - 有任何高風險問題（步驟三的定義）：寫「要修」
+         - 沒有高風險問題，但變更需要 Nick 確認（例如動到步驟三「不交給 @yuichen14 修改的檔案」）或無法判斷：寫「可以 merge（需 Nick 確認）」，原因寫在「下一步」
+         - 沒有高風險問題、也不需要 Nick 確認：寫「可以 merge」
+       - 總結的「結論」只給 Nick 看要不要 merge。報告最後如果原本就有「結論」段落，照舊保留，兩者名稱相同、用途不同，不要混用
+       - `必須修：`高風險問題，每項一行，寫「檔案:行號 + 一句話」；沒有就寫「無」
+       - `之後再做：`非阻擋的建議，最多 3 項，每項一行；沒有就寫「無」
+       - `下一步：`一句話建議
+     - 繁體中文、不用 emoji、不要 @ 任何人（要提到人時直接寫名字，例如「Nick」）
+     - 區塊內（兩個標記之間）總長度 800 字元以內；超過時縮短每項的說明，不要省略「必須修」的項目
+     - 範例（照這個格式寫，內容依實際審查結果替換）：
+
+       有高風險問題時：
+
+       ```markdown
+       <!-- yui-summary -->
+       結論：要修
+       必須修：
+       - bin/vterminal:120 放寬 --bin 白名單，可帶入任意路徑執行
+       之後再做：
+       - README.md 沒有補上新的旗標說明
+       下一步：修好 bin/vterminal 的白名單檢查後重新審查。
+       <!-- /yui-summary -->
+       ```
+
+       沒有高風險問題、但需要 Nick 確認時：
+
+       ```markdown
+       <!-- yui-summary -->
+       結論：可以 merge（需 Nick 確認）
+       必須修：無
+       之後再做：無
+       下一步：動到 .github/workflows/release.yml，請 Nick 確認後再 merge。
+       <!-- /yui-summary -->
+       ```
+
+       沒有問題時：
+
+       ```markdown
+       <!-- yui-summary -->
+       結論：可以 merge
+       必須修：無
+       之後再做：無
+       下一步：可以直接 merge。
+       <!-- /yui-summary -->
+       ```
 
    ```bash
    REPORT_FILE=$(mktemp /tmp/lab-review-report.XXXXXX.md)
    cat > "$REPORT_FILE" <<'EOF'
+   <!-- yui-summary -->
+   <總結區塊：結論、必須修、之後再做、下一步>
+   <!-- /yui-summary -->
+
    <Standards + Spec 報告內容>
    EOF
    gh pr review "$ARGUMENTS" --comment --body-file "$REPORT_FILE"
