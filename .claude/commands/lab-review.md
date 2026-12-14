@@ -39,19 +39,35 @@ gh pr comment "$ARGUMENTS" --body "已收到 Code Review 需求，正在進行�
      - **安全性**：`--bin` / `CLAUDE_BIN` 直接傳給 `pty.spawn` 執行，任何放寬白名單驗證（`claude` / `codex` / `agy`）或允許路徑分隔符的改動都視為高風險；Token（`GH_TOKEN` / `GH_PACKAGES_TOKEN`）是否只在必要時被要求、有沒有外洩到輸出或 log
      - **Commit 格式**：是否遵循 Conventional Commits 且冒號後有空格，否則 semantic-release 不會出版號
      - **文件一致性**：README.md / CLAUDE.md 是否因程式碼變更而過時（旗標、範例指令等）
-4. 取得 skill 產出的 Standards / Spec 報告後，先寫入**獨一無二**的暫存檔，再用 `--body-file` 貼回該 PR：
+4. 取得 skill 產出的 Standards / Spec 報告後，先寫入**獨一無二**的暫存檔，再用 `gh pr review <REVIEW_FLAG> --body-file` 以 **PR Review** 送出（不要用 `gh pr comment`）：
+   - 以 PR Review 送出，PR 的 Reviewers 欄位才會出現 @yui-assistant，也才會計入 GitHub 個人頁的 review 紀錄與 `reviewed-by:yui-assistant` 搜尋，方便統計審查過哪些 PR。
+   - 送出前先依步驟三的定義判斷，`<REVIEW_FLAG>` 代入其中一個：
+     - `--request-changes`：有任何高風險問題
+     - `--comment`：沒有高風險問題，但變更動到步驟三「不交給 @yuichen14 修改的檔案」、需要 @nickchen14 確認，或無法判斷
+     - `--approve`：沒有高風險問題，也沒有動到上述檔案
+   - 不確定時一律用 `--comment`，不可用 `--approve`。
+   - **測試、lint 是否通過交給 CI 判斷**，以下情況**不算**「無法判斷」，不能因此把 `--approve` 降成 `--comment`：
+     - 本機跑不了測試或 lint（沒有相依套件、版本不符等）
+     - 送出 review 時 CI 還在跑、還沒有結果
+     - 本機沒有執行時，報告照實寫「本機未執行，以 CI 結果為準」；其餘條件符合 `--approve` 時照送 `--approve`，總結的「下一步」可以寫「CI 通過後即可 merge」。auto-mode 合併前會檢查必要的 workflow 是否 success，CI 沒過就不會合併
+   - 送出 review 時 CI 已經有失敗的結果（可用 `gh pr checks "$ARGUMENTS"` 查看），照現行規則當成要修：依步驟三判斷，失敗原因寫進「必須修」
+   - 「無法判斷」只保留給真的判斷不了的情況，例如看不懂改動的影響、spec 來源互相矛盾。
+   - `--approve` 或 `--request-changes` 失敗時（例如 PR 是 yui-assistant 自己開的，GitHub 不允許審查自己的 PR），改用 `--comment` 重送一次。
+   - 報告最後的「結論」要寫出這次用的是哪一種（approve / request changes / comment）和原因；如果改送 comment，結論以實際送出的狀態為準（bash 區塊會自動在報告最後補一行說明）。
+   - 這個 PR 之前送過 request changes、這次改送 comment 時，結論要註明「先前的 request changes 已不適用，需由 Nick dismiss」（GitHub 上 comment 不會覆蓋之前的 request changes）。
    - 報告內容可能含反引號、`$()`、多行 Markdown，避免直接內插進雙引號字串造成 shell 解析問題。
    - `yui-assistant` 這組 self-hosted runner label 未來可能會加機器，屆時不同 PR 的審查有機會並行、共用同一個 `/tmp`；固定檔名有跨 PR 讀到殘留舊內容的風險，用 `mktemp` 產生獨立檔名一開始就避開這個問題。
-   - **review 本文最前面固定放一段總結區塊**，後面再照舊放完整的 Standards / Spec 報告。bot（Lab Review 完成通知）會依標記取出這段，直接推到 Discord review 頻道的 PR 討論串給 Nick，不再叫醒ユイ讀整份 review，所以格式要固定：
+   - **review 本文最前面固定放一段總結區塊**，後面再照舊放完整的 Standards / Spec 報告。bot（Lab Review 完成通知）會依標記取出這段，直接推到 Discord review 頻道的 PR 討論串給 Nick，不用再叫醒ユイ讀整份 review；取不到總結時才會改叫醒ユイ，所以格式要固定：
      - 用 HTML 註解標記包起來：開始標記 `<!-- yui-summary -->`、結束標記 `<!-- /yui-summary -->`，各自獨立一行、一字不差，整份 review 只出現一次（報告其他地方不要再寫這兩個標記）
-       - 審查的 PR 本身含這兩個標記時（例如改的就是這份文件），報告引用 diff 或文件內容時要**改寫**（例如寫成「yui-summary 開始標記」、「yui-summary 結束標記」）。**不能只放進 code block**：bot 是逐行比對標記，code block 裡的標記一樣會被算到，總結就會失效、改叫醒ユイ
+       - 審查的 PR 本身含這兩個標記時（例如改的就是這份文件），報告引用 diff 或文件內容時要把標記**改寫**（例如寫成「yui-summary 開始標記」、「yui-summary 結束標記」）。**不能**只放進 code block：bot 是逐行比對標記，code block 裡的標記一樣會被算到，總結就會失效、改叫醒ユイ
      - 區塊內固定四個欄位，順序和欄位名稱不變：
        - `結論：`只能寫「可以 merge」、「可以 merge（需 Nick 確認）」或「要修」（擇一，一行）：
-         - 有任何高風險問題（步驟三的定義）：寫「要修」
-         - 沒有高風險問題，但變更需要 Nick 確認（例如動到步驟三「不交給 @yuichen14 修改的檔案」）或無法判斷：寫「可以 merge（需 Nick 確認）」，原因寫在「下一步」
-         - 沒有高風險問題、也不需要 Nick 確認：寫「可以 merge」
-       - 總結的「結論」只給 Nick 看要不要 merge。報告最後如果原本就有「結論」段落，照舊保留，兩者名稱相同、用途不同，不要混用
-       - `必須修：`高風險問題，每項一行，寫「檔案:行號 + 一句話」；沒有就寫「無」
+         - 有任何高風險問題（送 `--request-changes`）：寫「要修」
+         - 沒有高風險問題，但需要 Nick 確認（送 `--comment`，含無法判斷）：寫「可以 merge（需 Nick 確認）」，讓只看總結的人也知道要確認；原因寫在「下一步」
+         - 沒有高風險問題、也不用確認（送 `--approve`）：寫「可以 merge」
+         - 送出失敗改送 comment 時，總結的「結論」仍依審查結果寫，不因為改送而改變
+       - 總結區塊的「結論」和報告最後既有的「結論」名稱相同、用途不同，不要混用：總結的「結論」只給 Nick 看要不要 merge（上面三種擇一）；報告最後的「結論」寫實際送出的 review 狀態（approve / request changes / comment）和原因
+       - `必須修：`高風險問題（步驟三的定義），每項一行，寫「檔案:行號 + 一句話」；沒有就寫「無」
        - `之後再做：`非阻擋的建議，最多 3 項，每項一行；沒有就寫「無」
        - `下一步：`一句話建議
      - 繁體中文、不用 emoji、不要 @ 任何人（要提到人時直接寫名字，例如「Nick」）
@@ -102,7 +118,10 @@ gh pr comment "$ARGUMENTS" --body "已收到 Code Review 需求，正在進行�
 
    <Standards + Spec 報告內容>
    EOF
-   gh pr review "$ARGUMENTS" --comment --body-file "$REPORT_FILE"
+   if ! gh pr review "$ARGUMENTS" <REVIEW_FLAG> --body-file "$REPORT_FILE"; then
+     printf '\n> 原本判斷為 `<REVIEW_FLAG>`，送出失敗，改送 comment。\n' >> "$REPORT_FILE"
+     gh pr review "$ARGUMENTS" --comment --body-file "$REPORT_FILE"
+   fi
    rm -f "$REPORT_FILE"
    ```
 
