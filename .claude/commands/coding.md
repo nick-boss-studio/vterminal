@@ -27,7 +27,7 @@ gh issue view "$ARGUMENTS" --json number,title,body,labels,comments
 
 ## 步驟三：分析需求並進行修改
 
-依據 Issue 內容對 codebase 進行調整（若 Issue 指定了「目標 PR」，先依步驟五執行 `gh pr checkout` 再修改）：
+依據 Issue 內容對 codebase 進行調整（若 Issue 指定了「目標 PR」，先依步驟五執行 `gh pr checkout` 再修改；若 Issue 內文指定了目標分支，先依步驟五「Issue 內文指定了目標分支」切換到工作 branch 再修改）：
 
 - 這是單檔 Node.js CLI 專案，所有邏輯都在 [bin/vterminal](bin/vterminal)，文件則是 README.md / CLAUDE.md
 - 依照 CLAUDE.md 的規範進行修改：
@@ -75,7 +75,112 @@ push 後：
 
 以下一般流程不適用於此情況。
 
+### Issue 內文指定了目標分支（例如「目標分支：feature/login」）
+
+一個功能拆成多張 sub-issue 時，sub-issue 的 PR 合進 `feature/` 分支，整個功能完成後才把 feature 分支合回預設分支。
+
+sub-issue 內文固定有以下三行（auto-mode 自動派工靠這三行判斷要不要派下一張；拆單、開 sub-issue 時也照這個寫法）：
+
+```
+Parent: #<母 issue 編號>
+目標分支：feature/xxx
+依賴：#a, #b
+```
+
+- `依賴：` 列出要先合進目標分支的 sub-issue，沒有依賴寫「依賴：無」
+- 母 issue 的【分支】段落照舊寫，但這裡**只讀 sub-issue 自己內文的「目標分支：」**，不會去讀母 issue
+- sub-issue（內文有 `Parent:` 行）缺少「目標分支：」時，**不要**自行猜測（不要去母 issue 找、也不要退回預設分支），依步驟四在 Issue 留言詢問目標分支，停在這裡
+
+目標分支名稱的規則（不符合時**不要建立任何分支**，依步驟四在 Issue 留言詢問正確的分支名稱，停在這裡）：
+
+- 只接受 `feature/` 開頭（整合分支一律用 `feature/` 命名，`chore/`、`fix/` 等其他前綴都不接受），而且要通過 `git check-ref-format --branch`
+- 名稱含單引號（`'`）、錢字號（`$`）、反引號（`` ` ``）時一律視為不合法，**不要**寫進指令，直接在 Issue 詢問
+- 把下方的 `<目標分支>` 換成實際名稱，用**單引號**包住；佔位字 `<目標分支>` 本身無法通過檢查，忘了替換會直接停下
+
+**修改前**先從目標分支最新的內容切出工作 branch；目標分支不存在就從最新的預設分支建立並 push。工作 branch `fix/issue-$ARGUMENTS` 已存在、但不是從目標分支切出時（既有 PR 的 base 不是目標分支，或沒有 PR 且不包含目標分支最新的 commit），**不要**自行 rebase 或沿用，在 Issue 留言詢問並停下：
+
+```bash
+set -e
+BASE='<目標分支>'   # 換成 issue 指定的目標分支實際名稱，保留單引號
+BRANCH="fix/issue-$ARGUMENTS"
+
+case "$BASE" in
+  *\$*|*\`*) echo "目標分支名稱含不允許的字元：$BASE"; exit 1 ;;
+  feature/?*) ;;
+  *) echo "目標分支不是 feature/ 開頭：$BASE"; exit 1 ;;
+esac
+git check-ref-format --branch "$BASE" >/dev/null || { echo "目標分支名稱格式不對：$BASE"; exit 1; }
+
+git fetch origin
+if ! git show-ref --verify --quiet "refs/remotes/origin/$BASE"; then
+  # 目標分支不存在：從最新的預設分支建立
+  DEFAULT_BRANCH=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name)
+  [ -n "$DEFAULT_BRANCH" ] || { echo "查不到預設分支"; exit 1; }
+  git push origin "refs/remotes/origin/${DEFAULT_BRANCH}:refs/heads/${BASE}"
+  git fetch origin "$BASE"
+fi
+
+if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
+  REF="$BRANCH"
+elif git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
+  REF="origin/$BRANCH"
+else
+  REF=""
+fi
+
+if [ -z "$REF" ]; then
+  git checkout -b "$BRANCH" "origin/$BASE"
+else
+  # 工作 branch 已存在：確認是從目標分支切出的
+  PR_BASE=$(gh pr list --head "$BRANCH" --state open --json baseRefName --jq '.[0].baseRefName // ""')
+  if [ -n "$PR_BASE" ]; then
+    [ "$PR_BASE" = "$BASE" ] || { echo "$BRANCH 既有 PR 的 base 是 $PR_BASE，不是 $BASE"; exit 1; }
+  else
+    git merge-base --is-ancestor "origin/$BASE" "$REF" || { echo "$BRANCH 不是從 $BASE 切出"; exit 1; }
+  fi
+  if [ "$REF" = "$BRANCH" ]; then
+    git checkout "$BRANCH"
+  else
+    git checkout -b "$BRANCH" "origin/$BRANCH"
+  fi
+fi
+```
+
+指令以非 0 結束時，依輸出的原因在 Issue 留言詢問，不要繼續修改。
+
+修改完成後，commit 與 PR 內文用 `Refs #$ARGUMENTS`，**不要**用 `Closes #$ARGUMENTS`：closing keyword 只在 PR 合進預設分支時生效，合進 feature 分支不會關閉 issue；sub-issue 會在 feature 分支合回預設分支後再統一關閉。auto-mode 也靠 PR 內文的 `Refs #<sub-issue 編號>` 對出 PR 屬於哪一張 sub-issue，所以 PR 內文一定要有這行。
+
+`--base` 直接填目標分支的實際名稱並用單引號包住（例如 `--base 'feature/login'`），不要依賴變數：變數是空的時 `gh pr create` 會退回預設分支。
+
+```bash
+set -e
+git add -A
+git commit -m "fix: [依據 issue 內容描述]
+
+Refs #$ARGUMENTS"
+git push -u origin "fix/issue-$ARGUMENTS"
+gh pr create \
+  --title "[依據 issue 標題]" \
+  --body "## 修改內容
+[說明做了哪些調整]
+
+## 關聯 Issue
+Refs #$ARGUMENTS" \
+  --base '<目標分支>'
+```
+
+開完 PR 後確認 base 是目標分支，不是的話改正：
+
+```bash
+gh pr view <PR_URL> --json baseRefName
+gh pr edit <PR_URL> --base '<目標分支>'   # base 不對時才執行
+```
+
+之後同下方「一般情況」PR 建立後的步驟留言。
+
 ### 一般情況
+
+Issue 內文有 `Parent:` 行（是 sub-issue）卻沒有「目標分支：」時不屬於這種情況，依上方規則在 Issue 留言詢問，不要把 PR 開到預設分支。
 
 修改完成後：
 
