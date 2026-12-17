@@ -31,10 +31,10 @@ gh issue view "$ARGUMENTS" --json number,title,body,labels,comments
 
 - 這是單檔 Node.js CLI 專案，所有邏輯都在 [bin/vterminal](bin/vterminal)，文件則是 README.md / CLAUDE.md
 - 依照 CLAUDE.md 的規範進行修改：
-  - 沒有設定測試或 lint，不需要跑 `yarn lint`/`stylelint` 之類的指令
+  - 有測試：`npm test`（`node --test`），測試檔放在 `test/*.test.js`；沒有 lint，不需要跑 `yarn lint`/`stylelint` 之類的指令
   - Commit message 用 Conventional Commits 格式，**冒號後要有空格**，否則 semantic-release 不會出版本
   - 若變更會破壞既有旗標/行為，commit 用 `feat!:` 或在 body 加 `BREAKING CHANGE:`
-- 完成後至少確認 `node -c bin/vterminal`（語法檢查）與 `node bin/vterminal --help` 能正常執行
+- 完成後至少確認 `node -c bin/vterminal`（語法檢查）與 `node bin/vterminal --help` 能正常執行，且 `npm test` 要通過
 
 ### 可用的 skill
 
