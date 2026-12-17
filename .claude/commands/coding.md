@@ -36,6 +36,29 @@ gh issue view "$ARGUMENTS" --json number,title,body,labels,comments
   - 若變更會破壞既有旗標/行為，commit 用 `feat!:` 或在 body 加 `BREAKING CHANGE:`
 - 完成後至少確認 `node -c bin/vterminal`（語法檢查）與 `node bin/vterminal --help` 能正常執行
 
+### 可用的 skill
+
+runner 上若有安裝 `mattpocock-skills` plugin，可依情況使用以下 skill：
+
+| 情境 | skill | 說明 |
+| --- | --- | --- |
+| 新功能、修 bug | `mattpocock-skills:tdd` | 先寫會失敗的測試再實作；測試用 `npm test`（`node --test`），測試檔放在 `test/*.test.js` |
+| 難查的 bug、效能問題 | `mattpocock-skills:diagnosing-bugs` | |
+| 重構、調整模組 interface、Issue 標題是 `refactor:` | `mattpocock-skills:codebase-design` | |
+| 寫 PR 內文 | `mattpocock-skills:pr` | 仍要保留步驟五規定的「關聯 Issue」段落和 `Closes` / `Refs` 行 |
+
+- 依需要使用，不要為了用而用；簡單的修改不需要載入 skill
+- skill 不存在或載入失敗時，照原本的流程繼續，**不要**中止任務
+- skill 的指示與本檔衝突時（例如分支、PR base、`Closes` / `Refs` 規則），以本檔為準
+
+#### 使用 `tdd` 時的測試 seam
+
+`tdd` 原本要求寫測試前先和使用者確認「要在哪些 seam 測」，但 AI Coding 是無人在場執行，**不要**因為 seam 還沒確認就停下來詢問（會卡住每張單，auto-mode 自動派工也會停）：
+
+- **Issue 內文有【測試 seam】段落**：照它列的 seam（從哪個公開 interface 測、要驗證什麼行為）寫測試，視同已和使用者確認
+- **沒有【測試 seam】段落**：自己選 seam 直接開始，並在 PR 內文加一段「測試 seam」，列出選了哪些 seam、每個抓得到什麼、抓不到什麼，交給 review 檢查
+- 測試只從公開 interface 驗證行為，**不要** mock 內部模組
+
 ## 步驟四：有不清楚的地方，直接在 Issue 留言詢問
 
 若需求不明確或有歧義，**不要猜測**，直接留言詢問：
